@@ -143,12 +143,12 @@ class SomtodayNextAssessmentSensor(
 
 
 class SomtodayLatestGradeSensor(CoordinatorEntity[SomtodayCoordinator], SensorEntity):
-    """The most recent grade; the attribute "cijfers" holds the latest ones."""
+    """The most recent grade; "cijfers" holds the latest ones, "gemiddelden" the averages."""
 
     _attr_has_entity_name = True
     _attr_icon = "mdi:numeric-10-box-multiple-outline"
     # The list changes with every new grade; keep it out of the recorder history.
-    _unrecorded_attributes = frozenset({"cijfers"})
+    _unrecorded_attributes = frozenset({"cijfers", "gemiddelden"})
     MAX_GRADES = 20
 
     def __init__(self, coordinator, entry, student):
@@ -174,6 +174,9 @@ class SomtodayLatestGradeSensor(CoordinatorEntity[SomtodayCoordinator], SensorEn
     def extra_state_attributes(self):
         grades = self._grades() or []
         attributes = {"cijfers": grades[: self.MAX_GRADES]}
+        averages = self.coordinator.data.get("grade_averages_by_student", {}).get(self.student)
+        if averages is not None:
+            attributes["gemiddelden"] = averages
         if grades:
             latest = grades[0]
             attributes.update(
