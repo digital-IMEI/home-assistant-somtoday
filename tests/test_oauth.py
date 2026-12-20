@@ -285,3 +285,28 @@ async def test_login_saves_rotation_during_student_lookup(reauth):
         stored = flow.async_create_entry.call_args.kwargs["data"]
     assert stored["token"] == latest
     assert stored["token"] is not flow._client.token
+
+
+@pytest.mark.asyncio
+async def test_setup_and_reauth_render_download_and_localized_guide():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    flow = make_flow()
+    flow._organizations = [SCHOOL]
+    steps = [await flow.async_step_user(), await flow.async_step_login(), await flow.async_step_login({})]
+    for lang, guide in (("en", "README.en.md"), ("nl", "README.md")):
+        path = root / "custom_components" / "somtoday" / "translations" / f"{lang}.json"
+        translations = json.loads(path.read_text())["config"]["step"]
+        for step in steps:
+            name = step["step_id"]
+            text = translations[name]["description"].format(**step["description_placeholders"])
+            url = step["description_placeholders"]["download_url"]
+            assert url.startswith("https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/")
+            assert f"]({url})" in text
+            assert (root / "downloads" / url.rsplit("/", 1)[1]).is_file()
+            assert f"/oauth_rewriter/{guide})" in text
+            assert (root / "oauth_rewriter" / guide).is_file()
+            if name != "auth":
+                assert "edge://extensions" in text and "chrome://extensions" in text

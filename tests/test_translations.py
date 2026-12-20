@@ -25,15 +25,10 @@ class TranslationTests(unittest.TestCase):
             for name in ("user", "login", "auth"):
                 with self.subTest(language=language, step=name):
                     description = data["config"]["step"][name]["description"]
-                    self.assertRegex(
-                        description,
-                        r"https://raw\.githubusercontent\.com/digital-IMEI/"
-                        r"home-assistant-somtoday/[0-9a-f]{40}/downloads/"
-                        r"Somtoday-inloghulp-[0-9.]+\.zip\)",
-                    )
-                    self.assertIn(f"/oauth_rewriter/{guide})", description)
+                    self.assertIn("]({download_url})", description)
+                    self.assertIn("]({guide_base}/" + guide + ")", description)
                     if name != "auth":
-                        for term in ("edge://extensions", "chrome://extensions", "manifest.json"):
+                        for term in ("{edge_settings}", "{chrome_settings}", "manifest.json"):
                             self.assertIn(term, description)
 
 

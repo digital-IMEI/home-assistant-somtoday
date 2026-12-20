@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Somtoday",
-        "description": "Kies je school. Heb je de inloghulp al? Laat **Handmatig inloggen** uit en ga verder.\n\n**Eenmalig installeren**\n\n[Download de inloghulp voor Edge of Chrome (ZIP)](https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/02bb06d6c5ed18a8130f9f17dd95358359c95c2e/downloads/Somtoday-inloghulp-1.1.0.zip) · [Installatiehulp](https://github.com/digital-IMEI/home-assistant-somtoday/blob/v0.12.0/oauth_rewriter/README.md)\n\n1. Pak de ZIP uit en bewaar de map.\n2. Open `edge://extensions` of `chrome://extensions`. Zet oude Somtoday-helpers uit en **Ontwikkelaarsmodus** aan.\n3. Kies **Uitgepakte extensie laden** en selecteer de map met `manifest.json`.\n\nZonder extensie kun je **Handmatig inloggen** kiezen.",
+        "description": "Kies je school. Heb je de inloghulp al? Laat **Handmatig inloggen** uit en ga verder.\n\n**Eenmalig installeren**\n\n[Download de inloghulp voor Edge of Chrome (ZIP)]({download_url}) · [Installatiehulp]({guide_base}/README.md)\n\n1. Pak de ZIP uit en bewaar de map.\n2. Open `{edge_settings}` of `{chrome_settings}`. Zet oude Somtoday-helpers uit en **Ontwikkelaarsmodus** aan.\n3. Kies **Uitgepakte extensie laden** en selecteer de map met `manifest.json`.\n\nZonder extensie kun je **Handmatig inloggen** kiezen.",
         "data": {
           "organization": "Schoolorganisatie",
           "manual_login": "Handmatig inloggen"
@@ -24,14 +24,14 @@
       },
       "login": {
         "title": "Inloggen bij Somtoday",
-        "description": "Gebruik hetzelfde Somtoday-account. Heb je de inloghulp al? Laat **Handmatig inloggen** uit en ga verder.\n\n**Eenmalig installeren**\n\n[Download de inloghulp voor Edge of Chrome (ZIP)](https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/02bb06d6c5ed18a8130f9f17dd95358359c95c2e/downloads/Somtoday-inloghulp-1.1.0.zip) · [Installatiehulp](https://github.com/digital-IMEI/home-assistant-somtoday/blob/v0.12.0/oauth_rewriter/README.md)\n\n1. Pak de ZIP uit en bewaar de map.\n2. Open `edge://extensions` of `chrome://extensions`. Zet oude Somtoday-helpers uit en **Ontwikkelaarsmodus** aan.\n3. Kies **Uitgepakte extensie laden** en selecteer de map met `manifest.json`.\n\nZonder extensie kun je **Handmatig inloggen** kiezen.",
+        "description": "Gebruik hetzelfde Somtoday-account. Heb je de inloghulp al? Laat **Handmatig inloggen** uit en ga verder.\n\n**Eenmalig installeren**\n\n[Download de inloghulp voor Edge of Chrome (ZIP)]({download_url}) · [Installatiehulp]({guide_base}/README.md)\n\n1. Pak de ZIP uit en bewaar de map.\n2. Open `{edge_settings}` of `{chrome_settings}`. Zet oude Somtoday-helpers uit en **Ontwikkelaarsmodus** aan.\n3. Kies **Uitgepakte extensie laden** en selecteer de map met `manifest.json`.\n\nZonder extensie kun je **Handmatig inloggen** kiezen.",
         "data": {
           "manual_login": "Handmatig inloggen"
         }
       },
       "auth": {
         "title": "Inloggen bij Somtoday",
-        "description": "Klik op **Website openen** en log in bij je school. Laat dit venster open. Controleer zo nodig het adres van je Home Assistant. De inloghulp brengt je automatisch terug.\n\nNog geen inloghulp? Installeer deze eerst.\n\n[Download de inloghulp voor Edge of Chrome (ZIP)](https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/02bb06d6c5ed18a8130f9f17dd95358359c95c2e/downloads/Somtoday-inloghulp-1.1.0.zip) · [Installatiehulp](https://github.com/digital-IMEI/home-assistant-somtoday/blob/v0.12.0/oauth_rewriter/README.md)"
+        "description": "Klik op **Website openen** en log in bij je school. Laat dit venster open. Controleer zo nodig het adres van je Home Assistant. De inloghulp brengt je automatisch terug.\n\nNog geen inloghulp? Installeer deze eerst.\n\n[Download de inloghulp voor Edge of Chrome (ZIP)]({download_url}) · [Installatiehulp]({guide_base}/README.md)"
       }
     },
     "error": {

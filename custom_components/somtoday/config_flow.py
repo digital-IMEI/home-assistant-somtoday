@@ -42,6 +42,20 @@ from .const import (
 # this marker before returning HA's unmodified, signed state to its callback.
 STATE_PREFIX = "ha-somtoday-v1."
 MANUAL_LOGIN = "manual_login"
+EXTENSION_LINKS = {
+    "download_url": (
+        "https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/"
+        "02bb06d6c5ed18a8130f9f17dd95358359c95c2e/downloads/Somtoday-inloghulp-1.1.0.zip"
+    ),
+    "guide_base": (
+        "https://github.com/digital-IMEI/home-assistant-somtoday/blob/v0.12.0/oauth_rewriter"
+    ),
+}
+INSTALL_HELP = {
+    **EXTENSION_LINKS,
+    "edge_settings": "edge://extensions",
+    "chrome_settings": "chrome://extensions",
+}
 
 HOLIDAY_MODE_CHOICES = {
     HOLIDAY_MODE_SCHOOL_DAYS: "One event · Somtoday dates",
@@ -88,6 +102,7 @@ class SomtodayConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return await self._start_authorization()
         return self.async_show_form(
             step_id="login",
+            description_placeholders=dict(INSTALL_HELP),
             data_schema=vol.Schema({vol.Optional(MANUAL_LOGIN, default=False): bool}),
             errors={"base": error} if error else {},
         )
@@ -139,7 +154,10 @@ class SomtodayConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if "my" in self.hass.config.components:
                 fields[vol.Optional(MANUAL_LOGIN, default=False)] = bool
         return self.async_show_form(
-            step_id="user", data_schema=vol.Schema(fields), errors=errors
+            step_id="user",
+            description_placeholders=dict(INSTALL_HELP),
+            data_schema=vol.Schema(fields),
+            errors=errors,
         )
 
     @staticmethod
@@ -195,7 +213,11 @@ class SomtodayConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_auth(self, user_input=None):
         """HA verifies the signed state before dispatching its decoded payload."""
         if user_input is None:
-            return self.async_external_step(step_id="auth", url=self._authorize_url)
+            return self.async_external_step(
+                step_id="auth",
+                url=self._authorize_url,
+                description_placeholders=dict(EXTENSION_LINKS),
+            )
 
         state = user_input.get("state")
         code = user_input.get("code")
