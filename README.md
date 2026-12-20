@@ -655,8 +655,8 @@ Supported placeholders: `{student}`, `{subject}`, `{topic}`.
   not a permission test: provider write access is checked by the actual sync operation.
 - Only HUISWERK assignments are included. Tests remain in the assessment calendar.
 - Explicit lesson deadlines keep their time where the list supports it. Day assignments
-  get a date. Weekly/undated assignments do not get an invented deadline. If a list cannot
-  represent the deadline, it appears in the description.
+  get a date. Weekly homework uses Friday of the last assigned week by default.
+  If a list cannot display a due date, the date appears in the description.
 - Progress is read only from a completion flag identifying the selected child. An unknown
   flag is not assumed to mean incomplete; no sibling's progress is copied.
 - Optional **Write completion back to Somtoday** remains experimental and off by default. It sends only completion
@@ -729,8 +729,15 @@ for the to-do list. All three default to enabled, preserving existing behavior.
 You can send only daily/weekly tasks to the list and keep lesson homework in
 calendar descriptions. Disabling a type stops its synchronization (including
 completion write-back); existing tasks are retained, not deleted. Re-enabling
-resumes synchronization. Weekly tasks without an explicit deadline stay undated.
-These selections do not affect homework in lesson descriptions.
+resumes synchronization. These selections do not affect homework in lesson descriptions.
+
+**Use Friday as the due date for weekly homework** is on by default for each student.
+Friday is a planning date in Home Assistant. It is calculated from the final week
+Somtoday supplies, falling back to the starting week when no end week is available.
+Switch it off to show the week number in the description without setting a due date.
+In both modes, the Friday determines whether a weekly task falls within the sync window.
+Tasks without a usable week number remain undated. The integration leaves old tasks
+outside the window untouched.
 
 ### Homework in lesson descriptions (beta.5)
 

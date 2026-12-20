@@ -372,6 +372,8 @@ class SomtodayOptionsFlow(config_entries.OptionsFlow):
         for kind in ("appointment", "day", "week"):
             key = f"homework_include_{kind}"
             route[key] = self._old_options().get(key, True)
+        if "homework_weekly_friday" in self._old_options():
+            route["homework_weekly_friday"] = self._old_options()["homework_weekly_friday"]
         if getattr(self, "_enable_homework", False):
             route.update(self._homework_route)
         if getattr(self, "_enable_absences", False):
@@ -570,6 +572,9 @@ class SomtodayOptionsFlow(config_entries.OptionsFlow):
                     "homework_list": user_input.get("homework_list", ""),
                     "homework_title": user_input.get("homework_title", old.get("homework_title", "{student} · {subject} · {topic}")),
                     "homework_bidirectional": user_input.get("homework_bidirectional", False),
+                    "homework_weekly_friday": user_input.get(
+                        "homework_weekly_friday", old.get("homework_weekly_friday", True)
+                    ),
                     **{f"homework_include_{kind}": user_input.get(f"homework_include_{kind}", old.get(f"homework_include_{kind}", True)) for kind in ("appointment", "day", "week")},
                 }
                 self._absence_route = {
@@ -704,6 +709,9 @@ class SomtodayOptionsFlow(config_entries.OptionsFlow):
         if getattr(self, "_enable_homework", False):
             for kind in ("appointment", "day", "week"):
                 title_schema[vol.Required(f"homework_include_{kind}", default=old.get(f"homework_include_{kind}", True))] = bool
+            title_schema[vol.Required(
+                "homework_weekly_friday", default=old.get("homework_weekly_friday", True)
+            )] = bool
             todo_key = vol.Required("homework_list")
             if old.get("homework_list") in todo_choices:
                 todo_key = vol.Required("homework_list", default=old["homework_list"])
@@ -724,7 +732,7 @@ class SomtodayOptionsFlow(config_entries.OptionsFlow):
             "other_appointments": ("other_calendar", "other_prefix"),
             "holidays": ("holiday_calendar", "holiday_title", "holiday_mode"),
             "tests": ("assessment_calendar", "assessment_title"),
-            "homework": ("homework_list", "homework_title", "homework_bidirectional", "homework_include_appointment", "homework_include_day", "homework_include_week"),
+            "homework": ("homework_list", "homework_title", "homework_bidirectional", "homework_include_appointment", "homework_include_day", "homework_include_week", "homework_weekly_friday"),
             "absences": ("absence_remarks",),
             "live_activity": ("live_activity_targets", "live_activity_language", "live_activity_first_line_limit", "live_activity_second_line_limit"),
         }

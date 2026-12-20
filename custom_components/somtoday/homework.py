@@ -106,8 +106,43 @@ def selected_homework(assignments, route):
     )]
 
 
-def normalize_homework(assignments, student, first, last):
-    """Use only explicit dates; weekly assignments remain undated."""
+def week_due(assignment: dict, first: date, last: date) -> date | None:
+    """Use Friday of the final assignment week as a planning date."""
+    raw = assignment.get("weeknummerTm") or assignment.get("weeknummerVanaf")
+    if isinstance(raw, bool) or not isinstance(raw, (str, int)):
+        return None
+    try:
+        week = int(raw)
+    except ValueError:
+        return None
+    if week < 1:
+        return None
+
+    # A window within one ISO year is unambiguous for ordinary weeks,
+    # including windows across the summer break.
+    year = first.isocalendar().year
+    if week <= 52 and year == last.isocalendar().year:
+        return date.fromisocalendar(year, week, 5)
+
+    # For a New Year boundary or extended numbering, use the school year.
+    middle = first + (last - first) / 2
+    year, middle_week, _ = middle.isocalendar()
+    if middle_week < 30:
+        year -= 1
+    weeks = date(year, 12, 28).isocalendar().week
+    if week > weeks:
+        # Some study guides may continue numbering past New Year.
+        week -= weeks
+        if week >= 30:
+            return None
+        year += 1
+    elif week < 30:
+        year += 1
+    return date.fromisocalendar(year, week, 5)
+
+
+def normalize_homework(assignments, student, first, last, *, weekly_friday=True):
+    """Apply the sync window even when the list hides weekly planning dates."""
     result, seen = [], set()
     for assignment in assignments:
         identifier = item_id(assignment)
@@ -127,13 +162,19 @@ def normalize_homework(assignments, student, first, last):
                     due = due.date()
             except (ValueError, TypeError):
                 due = None
+        elif source == "week":
+            due = week_due(assignment, first, last)
         day = due.date() if isinstance(due, datetime) else due
         if day is not None and not first <= day < last:
             continue
+        description = homework_text(study.get("omschrijving"))
+        if source == "week" and due is not None and not weekly_friday:
+            description = f"Week {due.isocalendar().week}\n\n{description}".rstrip()
+            due = None
         result.append({
             "id": identifier, "subject": _subject(assignment),
             "topic": homework_text(study.get("onderwerp")),
-            "description": homework_text(study.get("omschrijving")),
+            "description": description,
             "due": due, "made": completion(assignment, student),
         })
     return result
@@ -236,7 +277,10 @@ class HomeworkSync:
                         if not isinstance(items, list):
                             raise HomeworkOperationError("invalid_task_snapshot")
                         snapshots[target] = items
-                    values = normalize_homework(selected_homework(assignments[student], route), student, first, last)
+                    values = normalize_homework(
+                        selected_homework(assignments[student], route), student, first, last,
+                        weekly_friday=route.get("homework_weekly_friday", True),
+                    )
                     counts["homework_found"] += len(values)
                     for value in values:
                         try:
