@@ -3,9 +3,10 @@
     "step": {
       "user": {
         "title": "Somtoday",
-        "description": "Selecteer de Somtoday-organisatie uit de actuele scholenlijst.",
+        "description": "Selecteer de Somtoday-organisatie uit de actuele scholenlijst.\n\nMet de Somtoday OAuth Rewriter voor Edge of Chrome ga je na het inloggen automatisch terug naar Home Assistant. Zonder deze extensie kies je handmatig inloggen.",
         "data": {
-          "organization": "Schoolorganisatie"
+          "organization": "Schoolorganisatie",
+          "manual_login": "Handmatig inloggen"
         }
       },
       "provider": {
@@ -16,10 +17,21 @@
       },
       "authorize": {
         "title": "Log in bij Somtoday",
-        "description": "Optioneel: gebruik de Chrome/Edge-inloghelper om zonder Developer Tools in te loggen. Zonder helper:\n\n1. [Open de Somtoday-inlogpagina]({authorize_url}) in een nieuw tabblad. Laat deze configuratie open.\n\n2. Druk vóór het inloggen op F12. Open Network, schakel Preserve log in en kies All.\n\n3. Log in. Zoek de laatste redirect: Headers → Response Headers → Location. Kopieer de hele waarde vanaf `somtoday://`, inclusief `code=` en `state=`. Deze kan ook als mislukte request of in Console staan. Kopieer niet de rooster-URL en exporteer geen HAR.\n\n4. Plak de volledige callback hieronder. Deel dit tijdelijke inloggegeven niet.\n\nEen waarschuwing dat somtoday:// geen handler heeft is normaal. Sommige browsers voegen :443 aan de callback toe. Publiceer nooit een callback-URL.",
+        "description": "Handmatig inloggen. Gebruik eventueel de oude inloghelper om de callback te kopiëren.\n\n1. [Open de Somtoday-inlogpagina]({authorize_url}) in een nieuw tabblad. Laat deze configuratie open.\n\n2. Druk vóór het inloggen op F12. Open Network, schakel Preserve log in en kies All.\n\n3. Log in. Zoek de laatste redirect: Headers → Response Headers → Location. Kopieer de hele waarde vanaf `somtoday://`, inclusief `code=` en `state=`. Deze kan ook als mislukte request of in Console staan. Kopieer niet de rooster-URL en exporteer geen HAR.\n\n4. Plak de volledige callback hieronder. Deel dit tijdelijke inloggegeven niet.\n\nEen waarschuwing dat somtoday:// geen handler heeft is normaal. Sommige browsers voegen :443 aan de callback toe. Publiceer nooit een callback-URL.",
         "data": {
           "callback_url": "Volledige callback-URL na het inloggen"
         }
+      },
+      "login": {
+        "title": "Inloggen bij Somtoday",
+        "description": "Log in met je Somtoday-account. Met de Somtoday OAuth Rewriter voor Edge of Chrome ga je na het inloggen automatisch terug naar Home Assistant. Zonder deze extensie kies je handmatig inloggen.",
+        "data": {
+          "manual_login": "Handmatig inloggen"
+        }
+      },
+      "auth": {
+        "title": "Inloggen bij Somtoday",
+        "description": "Log in bij Somtoday. Laat dit venster open. Bevestig zo nodig je adres bij My Home Assistant."
       }
     },
     "error": {
@@ -27,7 +39,9 @@
       "invalid_auth": "Somtoday heeft de aanmelding niet geaccepteerd.",
       "invalid_callback": "Deze callback-URL is ongeldig. Gebruik de volledige URL na het inloggen, inclusief code= en state=.",
       "organization_not_found": "De gekozen schoolorganisatie bestaat niet meer in de actuele lijst.",
-      "wrong_account": "Log in met hetzelfde Somtoday-account en dezelfde kinderen als de bestaande integratie."
+      "wrong_account": "Log in met hetzelfde Somtoday-account en dezelfde kinderen als de bestaande integratie.",
+      "login_interrupted": "Het inloggen is afgebroken. Probeer het opnieuw of kies handmatig inloggen.",
+      "no_students": "Dit account heeft geen zichtbare leerlingen. Controleer het account en de school."
     },
     "abort": {
       "already_configured": "Dit Somtoday-account is al ingesteld.",

@@ -127,29 +127,41 @@ after 7 h 55 min, before iOS's 8-hour expiry. Cards are sent with sound disabled
 Read the [Companion Live Activities documentation](https://companion.home-assistant.io/docs/notifications/live-activities/)
 for supported app versions, configuration and platform limitations.
 
-## Signing in — read this before opening the login link
+## Signing in with the Somtoday OAuth Rewriter (beta)
 
-### Optional Chrome/Edge login helper
+Install **both parts from this branch**. The rewriter works with the new
+Home Assistant flow, starting in 0.12.0-beta.1. Older versions only have the
+manual callback field.
 
-The bundled [login helper](login_helper/) catches Somtoday's temporary callback
-locally and offers one-click insertion into the currently open Home Assistant
-configuration form. It is **optional**, requires a separately installed unpacked
-Chrome/Edge extension and has not been tested on every school's SSO provider.
+1. Extract the repository ZIP. Back up the current integration directory, then
+   copy `custom_components/somtoday` to `/config/custom_components/somtoday`
+   on Home Assistant and restart Home Assistant. Keep the existing account.
+2. Disable previous Somtoday login helpers. Open `edge://extensions` or
+   `chrome://extensions`, enable developer mode and load the extracted
+   [oauth_rewriter](oauth_rewriter/) directory as an unpacked extension.
+   Keep the directory on disk. Use a regular browser window.
+3. In Home Assistant, open the existing reauthentication prompt or select a
+   school during setup. Leave **Sign in manually** unchecked. Continue and
+   sign in with the same account. Allow the login window to open.
+4. If My Home Assistant asks for your instance, check the address and port
+   before continuing. Home Assistant completes the flow in the original dialog.
+   The browser may ask you to close the login window.
 
-1. Download this repository. Open `chrome://extensions` or `edge://extensions`,
-   enable Developer mode and choose **Load unpacked** → `login_helper`.
-2. Open Somtoday's login link **from the current HA setup dialog** and sign in.
-3. Return to the Home Assistant tab, open the helper icon and select **Fill and
-   submit**. If the field is not found, choose **Copy callback** and paste it.
-4. The temporary code is cleared after successful insertion, or expires after
-   five minutes. For expired codes, repeat login.
+The extension only listens for top-level redirects on two Somtoday hosts.
+It routes marked callbacks to the fixed My Home Assistant OAuth destination.
+It needs no access to the Home Assistant page, stores no codes and has no
+toolbar action. HA verifies its signed state and uses PKCE for the exchange.
+Never share a callback URL. Disable the extension after login if desired.
 
-A browser message about `somtoday://` having no registered handler is expected;
-Chromium sometimes adds `:443` to that URL. The extension normalizes it.
-Never paste a full callback URL in a GitHub issue: it is a temporary credential.
+If the browser stays on Somtoday, check that the new extension is enabled
+for Somtoday in the same browser profile. Close the pending flow and retry
+with **Sign in manually** if needed. Without the `my` integration, Home
+Assistant uses the manual flow automatically.
 
-The manual Developer Tools method below remains supported.
+### Manual sign-in without the rewriter
 
+The [legacy login helper](login_helper/) can copy the temporary callback
+for manual sign-in. Alternatively, follow the steps below.
 
 Use a desktop browser (Chrome, Edge or Firefox) for initial setup. A phone may open
 the Somtoday app before you can copy the return URL.
@@ -385,7 +397,7 @@ OAuth scopes shown in Google account settings alone do not establish the cause o
 ## Reauthentication, repairs and diagnostics
 
 Expired Somtoday authorization raises HA's native reauthentication flow. Open the prompt
-in Settings → Repairs, complete the browser/callback login with the same account, and the
+in Settings → Repairs, sign in again with the same account, and the
 existing config entry is updated in place. Child identities must match; account changes are
 rejected to avoid accidentally exporting another child's schedule. Existing entity IDs,
 options and event markers are preserved. Temporary token-service/network outages retry

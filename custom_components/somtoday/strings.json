@@ -3,9 +3,10 @@
     "step": {
       "user": {
         "title": "Somtoday",
-        "description": "Select your Somtoday school organization.",
+        "description": "Select your Somtoday school organization.\n\nWith the Somtoday OAuth Rewriter for Edge or Chrome, you return to Home Assistant automatically. Without this extension, choose manual sign-in.",
         "data": {
-          "organization": "School organization"
+          "organization": "School organization",
+          "manual_login": "Sign in manually"
         }
       },
       "provider": {
@@ -16,10 +17,21 @@
       },
       "authorize": {
         "title": "Sign in to Somtoday",
-        "description": "Optional: use the Chrome/Edge login helper to sign in without DevTools. Without the helper:\n\n1. [Open the Somtoday sign-in page]({authorize_url}) in a new tab. Keep this setup open.\n\n2. Before signing in, press F12. Open Network, enable Preserve log and select All.\n\n3. Sign in. Find the last redirect: Headers → Response Headers → Location. Copy the entire value starting with `somtoday://`, including `code=` and `state=`. It may instead appear as a failed request or in Console. Do not copy the timetable URL or export a HAR.\n\n4. Paste the full callback below. Do not share this temporary credential.\n\nA warning that somtoday:// has no registered handler is expected. Some browsers add :443 to the callback. Never post a callback URL.",
+        "description": "Manual sign-in. You can also use the legacy login helper to copy the callback.\n\n1. [Open the Somtoday sign-in page]({authorize_url}) in a new tab. Keep this setup open.\n\n2. Before signing in, press F12. Open Network, enable Preserve log and select All.\n\n3. Sign in. Find the last redirect: Headers → Response Headers → Location. Copy the entire value starting with `somtoday://`, including `code=` and `state=`. It may instead appear as a failed request or in Console. Do not copy the timetable URL or export a HAR.\n\n4. Paste the full callback below. Do not share this temporary credential.\n\nA warning that somtoday:// has no registered handler is expected. Some browsers add :443 to the callback. Never post a callback URL.",
         "data": {
           "callback_url": "Complete callback URL after signing in"
         }
+      },
+      "login": {
+        "title": "Sign in to Somtoday",
+        "description": "Sign in with your Somtoday account. With the Somtoday OAuth Rewriter for Edge or Chrome, you return to Home Assistant automatically. Without this extension, choose manual sign-in.",
+        "data": {
+          "manual_login": "Sign in manually"
+        }
+      },
+      "auth": {
+        "title": "Sign in to Somtoday",
+        "description": "Sign in to Somtoday. Keep this window open and confirm your address in My Home Assistant if asked."
       }
     },
     "error": {
@@ -27,7 +39,9 @@
       "invalid_auth": "Somtoday did not accept the sign-in.",
       "invalid_callback": "Use the complete callback URL from this setup attempt, including code= and state=.",
       "organization_not_found": "The selected school organization is no longer available.",
-      "wrong_account": "Sign in with the same Somtoday account and children as the existing integration."
+      "wrong_account": "Sign in with the same Somtoday account and children as the existing integration.",
+      "login_interrupted": "Sign-in was interrupted. Try again or choose manual sign-in.",
+      "no_students": "This account has no visible students. Check the school and account."
     },
     "abort": {
       "already_configured": "This Somtoday account is already configured.",

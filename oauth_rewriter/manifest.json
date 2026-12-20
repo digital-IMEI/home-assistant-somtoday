@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Somtoday OAuth Rewriter for Home Assistant",
+  "description": "Stuurt de Somtoday-aanmelding van Home Assistant automatisch terug. Geen toegang tot je Home Assistant-pagina nodig.",
+  "version": "1.0.0",
+  "permissions": ["webRequest"],
+  "host_permissions": [
+    "https://inloggen.somtoday.nl/*",
+    "https://leerling.somtoday.nl/*"
+  ],
+  "background": { "service_worker": "worker.js" }
+}

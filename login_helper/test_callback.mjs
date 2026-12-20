@@ -20,3 +20,5 @@ test("expiry is enforced", () => {
   assert.equal(validCapture({ url: good, expiresAt: 1001 }, 1000), good);
   assert.equal(validCapture({ url: good, expiresAt: 999 }, 1000), null);
 });
+
+import "../tests/test_oauth_rewriter.mjs";
