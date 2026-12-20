@@ -135,3 +135,127 @@ async def test_manual_is_unmarked_and_checks_state(has_my):
     )
     assert result["errors"]["base"] == "invalid_callback"
     flow._client.exchange_code.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["success", "denied"])
+async def test_browser_roundtrip(tmp_path, outcome):
+    """Test a local-only copy of the packaged worker in a throwaway browser."""
+    import asyncio
+    import json
+    import os
+    from pathlib import Path
+    from urllib.parse import urlencode
+    from zipfile import ZipFile
+
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+
+    if os.getenv("SOMTODAY_BROWSER_TEST") != "1":
+        pytest.skip("Set SOMTODAY_BROWSER_TEST=1 with Playwright Chromium installed")
+
+    from playwright.async_api import async_playwright
+
+    root = Path(__file__).resolve().parents[1]
+    flow = make_flow()
+    external = await flow.async_step_login({})
+    original = signed_state(external)
+    state = parse_qs(urlparse(external["url"]).query)["state"][0]
+    returned = asyncio.Event()
+    calls = []
+
+    async def configure(flow_id, user_input):
+        assert flow_id == flow.flow_id
+        result = await flow.async_step_auth(user_input)
+        assert result["type"] == "external_done" and result["step_id"] == "finish"
+        calls.append("callback")
+        returned.set()
+
+    flow.hass.config_entries = SimpleNamespace(
+        flow=SimpleNamespace(async_configure=configure)
+    )
+
+    async def start(request):
+        return web.Response(
+            text='<a href="/school" target="_blank">Open school</a>',
+            content_type="text/html",
+        )
+
+    async def school(request):
+        return web.Response(
+            text='<form method="post" action="/result"><button>Simulate</button></form>',
+            content_type="text/html",
+        )
+
+    async def result(request):
+        calls.append("school")
+        if outcome == "success":
+            query = {"state": state, "code": "demo +&="}
+            location = REDIRECT_URI + "?" + urlencode(query)
+            return web.Response(status=302, headers={"Location": location})
+        query = {"state": state, "error": "access_denied"}
+        location = REDIRECT_URI.replace("/oauth/", ":443/oauth/") + "?" + urlencode(query)
+        return web.Response(status=303, headers={"Location": location})
+
+    async def relay(request):
+        assert request.query["state"] == original
+        calls.append("relay")
+        return web.Response(
+            status=302,
+            headers={"Location": "/auth/external/callback?" + urlencode(request.query)},
+        )
+
+    app = web.Application()
+    app[http.KEY_HASS] = flow.hass
+    app.router.add_get("/", start)
+    app.router.add_get("/school", school)
+    app.router.add_post("/result", result)
+    app.router.add_get("/relay", relay)
+    app.router.add_get("/auth/external/callback", oauth2.OAuth2AuthorizeCallbackView().get)
+
+    async with TestServer(app, host="127.0.0.1") as server, async_playwright() as pw:
+        # Never connect the test profile to a real school or HA instance.
+        # Substitute only test host permissions, listener URLs and relay address.
+        ext = tmp_path / "loopback"
+        ext.mkdir()
+        version = json.loads((root / "oauth_rewriter/manifest.json").read_text())["version"]
+        with ZipFile(root / "downloads" / f"Somtoday-inloghulp-{version}.zip") as archive:
+            manifest = json.loads(archive.read("manifest.json"))
+            worker = archive.read("worker.js").decode()
+            for filename in ("help.html", "help.js", "style.css"):
+                (ext / filename).write_bytes(archive.read(filename))
+        hosts = manifest["host_permissions"]
+        manifest["host_permissions"] = ["http://127.0.0.1/*"]
+        assert json.dumps(hosts) in worker
+        worker = worker.replace(json.dumps(hosts), json.dumps(manifest["host_permissions"]))
+        worker = worker.replace(oauth2.MY_AUTH_CALLBACK_PATH, str(server.make_url("/relay")))
+        assert "https://" not in worker
+        (ext / "manifest.json").write_text(json.dumps(manifest))
+        (ext / "worker.js").write_text(worker)
+        context = await pw.chromium.launch_persistent_context(
+            str(tmp_path / "profile"), channel="chromium", headless=True,
+            args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}"],
+        )
+        try:
+            if not context.service_workers:
+                await context.wait_for_event("serviceworker", timeout=10000)
+            page = await context.new_page()
+            await page.goto(str(server.make_url("/")))
+            async with page.expect_popup(timeout=5000) as popup:
+                await page.get_by_text("Open school").click()
+            login = await popup.value
+            async with login.expect_event("close", timeout=12000):
+                await login.get_by_role("button", name="Simulate").click(no_wait_after=True)
+                await asyncio.wait_for(returned.wait(), 10)
+            assert calls == ["school", "relay", "callback"]
+            assert not page.is_closed() and page.url == str(server.make_url("/"))
+            finished = await flow.async_step_finish()
+            if outcome == "success":
+                flow._client.exchange_code.assert_awaited_once_with("demo +&=", flow._verifier)
+                flow.async_update_reload_and_abort.assert_called_once()
+            else:
+                assert finished["errors"]["base"] == "login_interrupted"
+                flow._client.exchange_code.assert_not_called()
+                flow.async_update_reload_and_abort.assert_not_called()
+        finally:
+            await context.close()
