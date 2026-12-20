@@ -45,7 +45,7 @@ async def test_reauth_preserves_entry_and_rejects_different_children(account_mat
     flow.context = {"source": "reauth"}
     flow._organization = {"uuid": "school"}
     flow._state = "state"
-    flow._client = SimpleNamespace(exchange_code=AsyncMock(return_value={"access_token": "new"}), students=AsyncMock(return_value=[{"links": [{"id": "a"}]}]))
+    flow._client = SimpleNamespace(token={"access_token": "new"}, exchange_code=AsyncMock(return_value={"access_token": "new"}), students=AsyncMock(return_value=[{"links": [{"id": "a"}]}]))
     flow.async_set_unique_id = AsyncMock()
     entry = SimpleNamespace(unique_id="school:a" if account_matches else "school:b")
     flow._get_reauth_entry = Mock(return_value=entry)

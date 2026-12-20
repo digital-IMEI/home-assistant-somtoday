@@ -256,7 +256,7 @@ async def test_invalid_token_payload_is_transient_and_retains_credential():
     from types import SimpleNamespace
     from unittest.mock import Mock
     from custom_components.somtoday.api import SomtodayAuthenticationError
-    response = SimpleNamespace(raise_for_status=Mock(), json=AsyncMock(return_value={}))
+    response = SimpleNamespace(status=200, raise_for_status=Mock(), json=AsyncMock(return_value={}))
     original = {"access_token": "old", "refresh_token": "original", "expires_at": 0}
     client = SomtodayClient(SimpleNamespace(post=AsyncMock(return_value=response)), dict(original))
     with pytest.raises(SomtodayApiError) as caught:
@@ -305,3 +305,66 @@ async def test_single_student_keeps_legacy_ownerless_assignments():
     client._get_all = AsyncMock(side_effect=[[{"links": [{"id": "one"}]}], [], []])
     values = await client.assessments("1", date(2026, 10, 1))
     assert [value["links"][0]["id"] for value in values] == ["one"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("blank", [None, "", "   "])
+async def test_empty_refresh_metadata_preserves_existing_values(blank):
+    client = SomtodayClient(None, {
+        "access_token": "old", "refresh_token": "keep",
+        "somtoday_api_url": "https://school.example", "expires_at": 0,
+    })
+    client._token_request = AsyncMock(return_value={
+        "access_token": "new", "refresh_token": blank,
+        "somtoday_api_url": blank, "expires_at": 9999999999,
+    })
+    await client.refresh()
+    assert client.token["access_token"] == "new"
+    assert client.token["refresh_token"] == "keep"
+    assert client.token["somtoday_api_url"] == "https://school.example"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("status", "error", "reauth"), [
+    (400, "temporarily_unavailable", False),
+    (403, "server_error", False),
+    (400, "invalid_grant", True),
+    (401, "invalid_token", True),
+    (401, None, True),
+    (403, "access_denied", True),
+    (403, None, False),
+])
+async def test_renewal_distinguishes_expired_grant_from_service_failure(status, error, reauth):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from custom_components.somtoday.api import SomtodayAuthenticationError
+
+    original = {"access_token": "old", "refresh_token": "original", "expires_at": 0}
+    response = SimpleNamespace(
+        status=status, raise_for_status=Mock(),
+        json=AsyncMock(return_value={"error": error, "error_description": "PRIVATE"}),
+    )
+    client = SomtodayClient(SimpleNamespace(post=AsyncMock(return_value=response)), dict(original))
+    client.token_updated = Mock()
+    with pytest.raises(SomtodayApiError) as caught:
+        await client.refresh()
+    assert isinstance(caught.value, SomtodayAuthenticationError) is reauth
+    assert "PRIVATE" not in str(caught.value)
+    assert client.token == original
+    client.token_updated.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_renewal_keeps_rotated_token_if_expiry_is_malformed():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    response = SimpleNamespace(
+        status=200, raise_for_status=Mock(),
+        json=AsyncMock(return_value={"access_token": "new", "refresh_token": "next", "expires_in": None}),
+    )
+    client = SomtodayClient(SimpleNamespace(post=AsyncMock(return_value=response)), {"refresh_token": "old"})
+    client.token_updated = Mock()
+    await client.refresh()
+    assert client.token["refresh_token"] == "next"
+    assert client.token["expires_at"] > 0
+    client.token_updated.assert_called_once_with(client.token)

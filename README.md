@@ -4,6 +4,8 @@ An unofficial, community integration for school schedules. Runs inside Home Assi
 including Home Assistant Green; no separate server, add-on or companion script is needed.
 Not affiliated with Somtoday or Topicus. The underlying API is unofficial and may change.
 
+[Download the Edge / Chrome sign-in extension (ZIP)](https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/02bb06d6c5ed18a8130f9f17dd95358359c95c2e/downloads/Somtoday-inloghulp-1.1.0.zip) · [English instructions](oauth_rewriter/README.en.md) · [Nederlandse installatiehulp](oauth_rewriter/README.md)
+
 ## Features
 
 ### Current features
@@ -127,30 +129,25 @@ after 7 h 55 min, before iOS's 8-hour expiry. Cards are sent with sound disabled
 Read the [Companion Live Activities documentation](https://companion.home-assistant.io/docs/notifications/live-activities/)
 for supported app versions, configuration and platform limitations.
 
-## Signing in with the Somtoday OAuth Rewriter (beta)
+## Signing in with Edge or Chrome
 
-Install **both parts from this branch**. The rewriter works with the new
-Home Assistant flow, starting in 0.12.0-beta.1. Older versions only have the
-manual callback field.
+Already connected? Keep your account and settings. There is no need to sign in again after updating.
 
-1. Extract the repository ZIP. Back up the current integration directory, then
-   copy `custom_components/somtoday` to `/config/custom_components/somtoday`
-   on Home Assistant and restart Home Assistant. Keep the existing account.
-2. Disable previous Somtoday login helpers. Open `edge://extensions` or
-   `chrome://extensions`, enable developer mode and load the extracted
-   [oauth_rewriter](oauth_rewriter/) directory as an unpacked extension.
-   Keep the directory on disk. Use a regular browser window.
-3. In Home Assistant, open the existing reauthentication prompt or select a
-   school during setup. Leave **Sign in manually** unchecked. Continue and
-   sign in with the same account. Allow the login window to open.
-4. If My Home Assistant asks for your instance, check the address and port
-   before continuing. Home Assistant completes the flow in the original dialog.
-   The browser may ask you to close the login window.
+1. [Download the Somtoday extension (ZIP)](https://raw.githubusercontent.com/digital-IMEI/home-assistant-somtoday/02bb06d6c5ed18a8130f9f17dd95358359c95c2e/downloads/Somtoday-inloghulp-1.1.0.zip). Extract it to a permanent folder.
+2. In a regular desktop window, open `edge://extensions` or `chrome://extensions`.
+   Disable older Somtoday helpers, enable **Developer mode** and choose **Load unpacked**.
+   Select the folder containing `manifest.json`. Keep that folder in place.
+3. In Home Assistant, open the sign-in repair or select a school during setup.
+   Leave **Sign in manually** unchecked. Continue, click **Open website** and sign in.
+4. If My Home Assistant asks for your instance, check the address and port.
+   Return to the original dialog. No copying or toolbar click is required.
+
+[English guide](oauth_rewriter/README.en.md) · [Nederlandse uitleg](oauth_rewriter/README.md)
 
 The extension only listens for top-level redirects on two Somtoday hosts.
 It routes marked callbacks to the fixed My Home Assistant OAuth destination.
-It needs no access to the Home Assistant page, stores no codes and has no
-toolbar action. HA verifies its signed state and uses PKCE for the exchange.
+It needs no access to the Home Assistant page, stores no codes and offers an optional
+readiness check via the toolbar icon. HA verifies its signed state and uses PKCE for the exchange.
 Never share a callback URL. Disable the extension after login if desired.
 
 If the browser stays on Somtoday, check that the new extension is enabled
@@ -395,6 +392,15 @@ take a backup and record entity IDs, then check automation and Somtoday destinat
 OAuth scopes shown in Google account settings alone do not establish the cause of a 403.
 
 ## Reauthentication, repairs and diagnostics
+
+### How long does a session last?
+
+Home Assistant renews the access token automatically when needed, using the
+refresh token issued by Somtoday. The integration has no three-week timer.
+Somtoday can expire or revoke the authorization and the integration cannot
+extend it beyond the period Somtoday permits. There is no confirmed fixed
+lifetime for all schools. If Somtoday rejects the refresh token, sign in
+again with the same account. Do not remove the integration.
 
 Expired Somtoday authorization raises HA's native reauthentication flow. Open the prompt
 in Settings → Repairs, sign in again with the same account, and the

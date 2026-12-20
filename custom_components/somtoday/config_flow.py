@@ -252,8 +252,10 @@ class SomtodayConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def _finish_login(self, code: str, *, manual: bool):
         """Both paths share PKCE exchange and the existing account check."""
         try:
-            token = await self._client.exchange_code(code, self._verifier)
+            await self._client.exchange_code(code, self._verifier)
             students = await self._client.students()
+            # Checking the students can itself refresh and rotate the grant.
+            token = dict(self._client.token)
         except SomtodayAuthenticationError:
             error = "invalid_auth"
         except SomtodayApiError:

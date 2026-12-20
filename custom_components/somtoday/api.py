@@ -158,8 +158,14 @@ class SomtodayClient:
         )
         # OAuth permits omission of a replacement refresh token. Retain only
         # session metadata, never the old access token or its expiry.
-        retained = {key: self.token[key] for key in ("refresh_token", "somtoday_api_url") if key in self.token}
-        self.token = {**retained, **refreshed}
+        updated = dict(refreshed)
+        for key in ("refresh_token", "somtoday_api_url"):
+            value = updated.get(key)
+            if not isinstance(value, str) or not value.strip():
+                updated.pop(key, None)
+                if self.token.get(key):
+                    updated[key] = self.token[key]
+        self.token = updated
         if self.token_updated is not None:
             self.token_updated(dict(self.token))
         return self.token
@@ -167,17 +173,36 @@ class SomtodayClient:
     async def _token_request(self, data: dict[str, str]) -> dict[str, Any]:
         try:
             response = await self._session.post(TOKEN_URL, data=data)
-            response.raise_for_status()
+            # Inspect OAuth error codes before raise_for_status releases the
+            # response. Never surface the body, which may contain credentials.
+            if response.status not in (400, 401, 403):
+                response.raise_for_status()
             token = await response.json(content_type=None)
-        except ClientResponseError as err:
-            if err.status in (400, 401, 403):
-                raise SomtodayAuthenticationError("Somtoday rejected the login") from err
-            raise SomtodayApiError("Somtoday token service unavailable") from err
         except (ClientError, TimeoutError, ValueError) as err:
             raise SomtodayApiError("Somtoday token service unavailable") from err
-        if not isinstance(token, dict) or not token.get("access_token"):
+        if not isinstance(token, dict):
             raise SomtodayApiError("Somtoday returned an invalid token response")
-        token["expires_at"] = int(time.time()) + int(token.get("expires_in", 3600))
+        error = token.get("error")
+        if error in ("temporarily_unavailable", "server_error"):
+            raise SomtodayApiError("Somtoday token service unavailable")
+        if (
+            error in ("invalid_grant", "invalid_token", "access_denied")
+            or response.status in (400, 401)
+            or (response.status == 403 and error)
+        ):
+            raise SomtodayAuthenticationError("Somtoday rejected the login")
+        if response.status == 403 or error:
+            # A bare proxy denial is not proof that the user's grant expired.
+            raise SomtodayApiError("Somtoday could not renew the session")
+        access = token.get("access_token")
+        if not isinstance(access, str) or not access.strip():
+            raise SomtodayApiError("Somtoday returned an invalid token response")
+        try:
+            lifetime = int(token.get("expires_in", 3600))
+        except (TypeError, ValueError, OverflowError):
+            # Keep a valid rotation even if only the expiry is malformed.
+            lifetime = 3600
+        token["expires_at"] = int(time.time()) + lifetime
         return token
 
     async def ensure_token(self) -> None:

@@ -25,6 +25,7 @@ def make_flow():
     flow.context = {"source": "reauth"}
     flow._organization = SCHOOL
     flow._client = SimpleNamespace(
+        token=dict(TOKEN),
         exchange_code=AsyncMock(return_value=TOKEN),
         students=AsyncMock(return_value=[{"links": [{"id": "a"}]}]),
     )
@@ -259,3 +260,28 @@ async def test_browser_roundtrip(tmp_path, outcome):
                 flow.async_update_reload_and_abort.assert_not_called()
         finally:
             await context.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reauth", [True, False])
+async def test_login_saves_rotation_during_student_lookup(reauth):
+    from custom_components.somtoday.api import SomtodayClient
+
+    flow = make_flow()
+    flow.context = {"source": "reauth" if reauth else "user"}
+    flow.async_create_entry = Mock()
+    flow._client = SomtodayClient(None)
+    latest = {"access_token": "new", "refresh_token": "rotated", "expires_at": 9999999999}
+    flow._client._token_request = AsyncMock(side_effect=[
+        {"access_token": "first", "refresh_token": "used", "expires_at": 0},
+        latest,
+    ])
+    flow._client._get_once = AsyncMock(return_value={"items": [{"links": [{"id": "a"}]}]})
+    await flow._finish_login("demo", manual=False)
+    assert flow._client._token_request.await_count == 2
+    if reauth:
+        stored = flow.async_update_reload_and_abort.call_args.kwargs["data_updates"]
+    else:
+        stored = flow.async_create_entry.call_args.kwargs["data"]
+    assert stored["token"] == latest
+    assert stored["token"] is not flow._client.token
