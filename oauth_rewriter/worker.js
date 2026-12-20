@@ -49,3 +49,10 @@ chrome.webRequest.onHeadersReceived.addListener(details => {
   );
   if (locations.length === 1) route(details, locations[0].value);
 }, filter, ["responseHeaders"]);
+
+// A local readiness check for the optional help panel. No tab or login data.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (sender.id === chrome.runtime.id && message?.type === "somtoday-ready") {
+    respond(true);
+  }
+});

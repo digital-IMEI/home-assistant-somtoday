@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="nl">
+<meta charset="utf-8">
+<title>Somtoday voor Home Assistant</title>
+<link rel="stylesheet" href="style.css">
+<main class="panel">
+<header><span class="mark">S</span>Somtoday voor Home Assistant</header>
+<section aria-live="polite">
+<h1 id="status">Even controleren…</h1>
+<p id="message">We controleren de toegang tot Somtoday.</p>
+<div id="ready" hidden>
+<ol>
+<li>Open de melding in Home Assistant en laat <b>Handmatig inloggen</b> uit.</li>
+<li>Ga verder en log in bij je school.</li>
+<li>Controleer het adres als My Home Assistant erom vraagt. Je keert vanzelf terug.</li>
+</ol>
+<a class="primary" href="https://my.home-assistant.io/redirect/repairs/" target="_blank" rel="noopener noreferrer">Open herstelmeldingen</a>
+<a class="secondary" href="https://my.home-assistant.io/redirect/config_flow_start/?domain=somtoday" target="_blank" rel="noopener noreferrer">Somtoday voor het eerst toevoegen</a>
+</div>
+<button id="retry" class="primary" hidden>Opnieuw controleren</button>
+<small>Versie 1.1 · Werkt met Somtoday 0.12.0-beta.1 of hoger.</small>
+</section>
+</main>
+<script src="help.js"></script>
+</html>

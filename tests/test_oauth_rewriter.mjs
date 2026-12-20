@@ -21,6 +21,7 @@ function worker() {
   vm.runInNewContext(read(manifest.background.service_worker), {
     URL, URLSearchParams, setTimeout() {},
     chrome: {
+      runtime: { id: "local", onMessage: { addListener(fn) { listeners.message = fn; } } },
       tabs: { update: async (id, opts) => updates.push([id, opts.url]) },
       webRequest: {
         onBeforeRedirect: register("redirect"), onHeadersReceived: register("headers"),
@@ -71,4 +72,32 @@ test("normal app, manual flow, ambiguous and unrelated redirects are ignored", (
   w.redirect({ ...details, tabId: -1, redirectUrl: callback });
   w.headers({ ...details, statusCode: 200, responseHeaders: [{ name: "location", value: callback }] });
   assert.deepEqual(w.updates, []);
+});
+
+test("ready signal only answers the extension's own panel", () => {
+  const w = worker();
+  const answers = [];
+  const reply = answer => answers.push(answer);
+  w.message({type: "somtoday-ready"}, {id: "other"}, reply);
+  w.message({type: "unknown"}, {id: "local"}, reply);
+  assert.deepEqual(answers, []);
+  w.message({type: "somtoday-ready"}, {id: "local"}, reply);
+  assert.deepEqual(answers, [true]);
+  assert.deepEqual(w.updates, []);
+});
+
+test("help panel checks both permissions and the live worker", async () => {
+  for (const [granted, running] of [[false, true], [true, false], [true, true]]) {
+    const ids = [...read(manifest.action.default_popup).matchAll(/id="(\w+)"/g)];
+    const ui = Object.fromEntries(ids.map(([, id]) => [id, {addEventListener() {}}]));
+    await vm.runInNewContext(read("help.js"), {
+      document: {getElementById: id => ui[id]},
+      chrome: {
+        permissions: {contains: async ({origins}) => granted && origins === manifest.host_permissions},
+        runtime: {getManifest: () => manifest, sendMessage: async () => running},
+      },
+    });
+    assert.equal(ui.ready.hidden, !(granted && running));
+    assert.equal(ui.retry.hidden, granted && running);
+  }
 });
