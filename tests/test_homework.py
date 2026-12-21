@@ -197,3 +197,77 @@ async def test_source_completion_changes_update_existing_task():
     assert sync.call.call_args.kwargs["item"] == "owned"
     assert sync.call.call_args.kwargs["status"] == "completed"
     sync.client.set_homework_done.assert_not_awaited()
+
+
+@pytest.mark.parametrize("weeks,expected", [
+    ({"weeknummerVanaf": 47, "weeknummerTm": "51"}, date(2026, 12, 18)),
+    ({"weeknummerVanaf": "47"}, date(2026, 11, 20)),
+    ({"weeknummerTm": 53}, date(2027, 1, 1)),
+    ({"weeknummerVanaf": 53, "weeknummerTm": 1}, date(2027, 1, 8)),
+    ({"weeknummerTm": 54}, date(2027, 1, 8)),
+])
+def test_weekly_homework_uses_last_friday_across_new_year(weeks, expected):
+    value, = normalize_homework(
+        [dict(assignment(source="week"), **weeks)], "1", date(2026, 11, 20), date(2027, 1, 9)
+    )
+    assert value["due"] == expected
+    _, fields = task_fields(value, "Child", "{topic}", "marker", 0)
+    assert f"Due: {expected.isoformat()}" in fields["description"]
+
+
+@pytest.mark.parametrize("first,last,week,expected", [
+    (date(2025, 12, 15), date(2026, 1, 10), 53, date(2026, 1, 2)),
+    (date(2026, 2, 1), date(2026, 3, 1), 60, date(2026, 2, 20)),
+    (date(2027, 2, 1), date(2027, 3, 1), 60, date(2027, 2, 19)),
+    (date(2026, 7, 1), date(2026, 8, 1), 30, date(2026, 7, 24)),
+    (date(2026, 7, 15), date(2026, 8, 15), 29, date(2026, 7, 17)),
+])
+def test_weekly_numbering(first, last, week, expected):
+    task = dict(assignment(source="week"), weeknummerTm=week)
+    assert normalize_homework([task], "1", first, last)[0]["due"] == expected
+
+
+@pytest.mark.parametrize("week", [None, "", 0, -3, 999, 47.5, True, "unknown", {}])
+def test_unusable_week_does_not_invent_date(week):
+    task = dict(assignment(source="week"), weeknummerTm=week)
+    value, = normalize_homework([task], "1", date(2026, 11, 1), date(2026, 12, 1))
+    assert value["due"] is None
+    assert value["description"] == "Exercises"
+
+
+@pytest.mark.parametrize("weekly_friday", [True, False])
+def test_weekly_homework_window_includes_first_excludes_last(weekly_friday):
+    tasks = [
+        dict(assignment(source="week"), links=[{"id": str(w)}], weeknummerTm=w)
+        for w in (35, 46, 47, 48, 49)
+    ]
+    values = normalize_homework(
+        tasks, "1", date(2026, 11, 20), date(2026, 11, 27), weekly_friday=weekly_friday,
+    )
+    assert [v["id"] for v in values] == ["47"]
+    assert values[0]["due"] == (date(2026, 11, 20) if weekly_friday else None)
+    if not weekly_friday:
+        assert values[0]["description"] == "Week 47\n\nExercises"
+
+
+@pytest.mark.asyncio
+async def test_existing_weekly_homework_is_updated_once_and_can_switch_to_week_label():
+    sync = make_sync()
+    task = dict(assignment(source="week"), weeknummerTm=38)
+    args = ([{"links": [{"id": "1"}]}], {"1": [task]}, date(2026, 9, 14), date(2026, 9, 20))
+    marker = marker_for("entry", "1", "11")
+    item = {"uid": "original", "summary": "1 · Onbekend vak · Chapter 2",
+            "description": "Exercises\n\n" + marker, "status": "needs_action"}
+    sync.call.return_value = {"todo.school": {"items": [item]}}
+    assert (await sync.run(*args))["updated"] == 1
+    assert sync.call.call_args.args == ("update_item", "todo.school")
+    assert sync.call.call_args.kwargs == {"item": "original", "due_date": "2026-09-18"}
+    item["due"] = "2026-09-18"
+    assert (await sync.run(*args))["unchanged"] == 1
+    sync.entry.options["exports"]["1"]["homework_weekly_friday"] = False
+    assert (await sync.run(*args))["updated"] == 1
+    assert sync.call.call_args.kwargs == {
+        "item": "original", "due_date": None, "description": "Week 38\n\nExercises\n\n" + marker,
+    }
+    assert not any(c.args[0] == "add_item" for c in sync.call.await_args_list)
+    sync.client.set_homework_done.assert_not_awaited()

@@ -412,6 +412,7 @@ async def test_homework_form_roundtrip_and_disable():
     assert result["data"]["exports"]["a"]["homework_include_appointment"] is False
     assert result["data"]["exports"]["a"]["homework_include_day"] is True
     assert result["data"]["exports"]["a"]["homework_include_week"] is True
+    assert result["data"]["exports"]["a"]["homework_weekly_friday"] is True
     assert result["data"]["exports"]["b"]["homework_list"] == "todo.sibling"
     again, _ = make_flow(result["data"], states)
     form = await again.async_step_init({"student_id": "a"})
@@ -425,3 +426,22 @@ async def test_homework_form_roundtrip_and_disable():
     for lang in ("en", "nl"):
         t = json.loads((Path(__file__).parents[1] / "custom_components/somtoday/translations" / f"{lang}.json").read_text())
         assert t["options"]["step"]["calendar_destinations"]["sections"]["homework"]["data"]["homework_list"]
+
+
+@pytest.mark.asyncio
+async def test_weekly_friday_option_is_saved_per_child():
+    states = [SimpleNamespace(entity_id="todo.school", name="School",
+                              state="0", attributes={"supported_features": 127})]
+    sibling = {"homework_list": "todo.school", "homework_weekly_friday": True}
+    flow, _ = make_flow({"exports": {"a": {"homework_list": "todo.school"}, "b": sibling}}, states)
+    form = await flow.async_step_init({"student_id": "a"})
+    dest = await flow.async_step_settings(form["data_schema"]({}))
+    data = dest["data_schema"]({})
+    assert data["homework"]["homework_weekly_friday"] is True
+    data["homework"]["homework_weekly_friday"] = False
+    saved = await flow.async_step_destinations(data)
+    assert saved["data"]["exports"]["b"] == sibling
+    again, _ = make_flow(saved["data"], states)
+    form = await again.async_step_init({"student_id": "a"})
+    dest = await again.async_step_settings(form["data_schema"]({}))
+    assert dest["data_schema"]({})["homework"]["homework_weekly_friday"] is False

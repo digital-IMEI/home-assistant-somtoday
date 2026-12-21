@@ -247,15 +247,17 @@
               "homework_bidirectional": "Write completion back to Somtoday",
               "homework_include_appointment": "Lesson-linked homework",
               "homework_include_day": "Daily homework",
-              "homework_include_week": "Weekly homework"
+              "homework_include_week": "Weekly homework",
+              "homework_weekly_friday": "Use Friday as the due date for weekly homework"
             },
             "data_description": {
-              "homework_list": "Dates are assigned only when explicitly known and supported by the list.",
+              "homework_list": "If the list cannot display a due date, the date appears in the task description.",
               "homework_title": "Placeholders: {student_placeholder}, {subject_placeholder}, {topic_placeholder}.",
               "homework_bidirectional": "Experimental: send completed/reopened changes from HA to Somtoday. Requires Somtoday write permission; parent accounts may be denied. Somtoday wins simultaneous changes. Unknown progress is not written back.",
               "homework_include_appointment": "Sync this type to the to-do list. When disabled, existing tasks remain and are no longer updated. Independent of homework in lesson descriptions.",
               "homework_include_day": "Sync this type to the to-do list. When disabled, existing tasks remain and are no longer updated. Independent of homework in lesson descriptions.",
-              "homework_include_week": "Sync this type to the to-do list. When disabled, existing tasks remain and are no longer updated. Independent of homework in lesson descriptions."
+              "homework_include_week": "Sync this type to the to-do list. When disabled, existing tasks remain and are no longer updated. Independent of homework in lesson descriptions.",
+              "homework_weekly_friday": "Use Friday of the final assigned week as a planning date for this student. Turn this off to show the week number in the description instead. This does not change Somtoday."
             }
           },
           "absences": {
