@@ -30,7 +30,9 @@ depends on school/account permissions and has not been confirmed for all account
 ### Available features
 
 - School dropdown and browser login (password stays on the school's login page).
-- Per-child **Laatste cijfer** sensor with up to 20 recent results in the `cijfers` attribute.
+- Per-child **Laatste cijfer** sensor with up to 20 recent results in the `cijfers` attribute and,
+  when the school publishes them, the average per subject in `gemiddelden`. The averages are the
+  ones Somtoday calculated; the integration does not work them out from the grades.
 - Two source calendars per child: **Name · Rooster** with only category Rooster appointments and
   **Name · Schooldag** with one event from the first lesson start through the last lesson end.
 - Export one event per school day, from the first lesson to the end of the last lesson.

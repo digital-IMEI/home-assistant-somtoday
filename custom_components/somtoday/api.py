@@ -369,6 +369,17 @@ class SomtodayClient:
             grade_params(),
         )
 
+    async def grade_averages(self, student_id: str) -> list[dict[str, Any]]:
+        """Period and report averages as Somtoday calculated them for the school."""
+        from urllib.parse import quote
+
+        from .grades import average_params
+
+        return await self._get_all(
+            f"/rest/v1/geldendvoortgangsdossierresultaten/leerling/{quote(str(student_id), safe='')}",
+            average_params(),
+        )
+
     async def _get_all(self, path, params=None):
         """Never expose a partial snapshot to calendar reconciliation."""
         result = []
